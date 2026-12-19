@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, risk, prob, pred %}
+{% from "_hero.html" import hero with context %}
+{% from "_charts.html" import bars, trend, hbars, risk_bar %}
+{% block title %}Tổng quan đào tạo{% endblock %}
+{% block content %}
+{{ hero('Tổng quan đào tạo ' ~ cur.code, theme.message,
+        [stats.students ~ ' sinh viên đang học', stats.sections ~ ' lớp học phần', (stats.mid_entered|int) ~ '% điểm giữa kỳ đã nhập']) }}
+
+<div class="ledger">
+  <div><div class="v">{{ stats.risky_students }}</div><div class="l">Sinh viên có môn rủi ro cao (AI)</div></div>
+  <div><div class="v">{{ stats.alerts_new }}</div><div class="l">Cảnh báo mới chưa xử lý</div></div>
+  <div><div class="v">{{ stats.alerts_open }}</div><div class="l">Cảnh báo đang mở</div></div>
+  <div><div class="v">{{ stats.pass_rate }}<small>%</small></div><div class="l">Tỉ lệ qua môn (đã tổng kết)</div></div>
+  <div><div class="v">{{ stats.teachers }}</div><div class="l">Giảng viên</div></div>
+</div>
+
+<div class="cols-31" style="margin-bottom:20px">
+  <section class="panel">
+    <div class="panel-head"><div><h2>Rủi ro học kỳ hiện tại</h2><p>{{ counts.values()|sum }} lượt môn chưa có tổng kết, dự đoán bởi {{ engine or '—' }}.</p></div>
+      <form method="post" action="{{ url_for('admin.alerts_scan') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn sm marker" type="submit">{{ icon('spark') }}Quét và tạo cảnh báo</button></form></div>
+    {{ risk_bar(counts, RISK) }}
+    <h3 style="margin:18px 0 8px">Sinh viên có rủi ro theo lớp</h3>
+    <div class="hbar">
+      {% for c in by_class %}<span>{{ c.code }}</span><span class="track" data-tip="{{ c.risky }}/{{ c.n }} sinh viên có môn rủi ro cao"><i style="width: {{ (100 * c.risky / (c.n or 1))|round(1) }}%; background: var(--serious)"></i></span><span class="v">{{ c.risky }}/{{ c.n }}</span>{% endfor %}
+    </div>
+  </section>
+  <section class="panel">
+    <div class="panel-head"><h2>Mô hình dự đoán</h2><a class="btn sm ghost" href="{{ url_for('admin.ai_model') }}">Chi tiết</a></div>
+    {% if run %}
+    <dl class="kv">
+      <dt>Phiên bản</dt><dd>v{{ run.version }}, {{ run.created_at|dmy }}</dd>
+      <dt>Sai số TB khi có giữa kỳ</dt><dd>{{ run.metrics.mae }} điểm <span class="muted">(ước lượng đơn giản: {{ run.metrics.baseline_mae }})</span></dd>
+      <dt>AUC dự đoán rớt</dt><dd>{{ run.metrics.auc }}</dd>
+      <dt>Phát hiện đúng SV rớt</dt><dd>{{ run.metrics.recall|pct }} <span class="muted">ở ngưỡng {{ run.metrics.alert_prob|pct }}</span></dd>
+    </dl>
+    {% else %}<p class="muted">Chưa có mô hình. Vào mục Mô hình AI để huấn luyện.</p>{% endif %}
+  </section>
+</div>
+
+<section class="panel flush" style="margin-bottom:20px">
+  <div class="panel-head"><div><h2>Ưu tiên can thiệp</h2><p>Các lượt môn có xác suất rớt cao nhất học kỳ này.</p></div><a class="btn sm" href="{{ url_for('admin.alerts') }}">Xem cảnh báo</a></div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Sinh viên</th><th>Môn</th><th class="num">CC</th><th class="num">GK</th><th class="num">Dự đoán</th><th>Xác suất rớt</th><th>Rủi ro</th></tr></thead>
+    <tbody>{% for r in top %}<tr>
+      <td><a class="cell-main" href="{{ url_for('admin.student_detail', student_id=r.student_id) }}">{{ r.full_name }}</a><div class="cell-sub">{{ r.student_code }}, {{ r.class_code }}</div></td>
+      <td>{{ r.course_name }}<div class="cell-sub">{{ r.section_code }}</div></td>
+      <td class="num">{{ r.attendance|score }}</td><td class="num">{{ r.midterm|score }}</td><td class="num">{{ pred(r.pred.pred_total) }}</td><td>{{ prob(r.pred) }}</td><td>{{ risk(r.pred) }}</td></tr>
+    {% else %}<tr><td colspan="7" class="empty">Không có lượt môn nào ở mức rủi ro cao.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+
+<div class="cols">
+  <section class="panel">
+    <div class="panel-head"><div><h2>Phân bố điểm chữ</h2><p>Toàn bộ các môn đã tổng kết.</p></div></div>
+    {{ bars(dist, 'Số lượt môn theo điểm chữ', unit=' lượt') }}
+  </section>
+  <section class="panel">
+    <div class="panel-head"><div><h2>Môn có tỉ lệ rớt cao</h2><p>Các môn "cản bước" cần xem lại phương pháp dạy, học.</p></div></div>
+    {{ hbars(stumbling|map(attribute='name')|zip(stumbling|map(attribute='fail_rate'))|list, suffix='%', fmt='%.1f') }}
+    <p class="hint">Chỉ tính môn có từ 10 lượt điểm trở lên.</p>
+  </section>
+</div>
+{% if gpa_trend|length > 1 %}
+<section class="panel" style="margin-top:20px">
+  <div class="panel-head"><h2>GPA trung bình toàn trường theo học kỳ</h2></div>
+  {{ trend(gpa_trend|map(attribute='code')|zip(gpa_trend|map(attribute='gpa'))|list, 'GPA trung bình theo học kỳ', ymin=0, ymax=4) }}
+</section>
+{% endif %}
+{% endblock %}

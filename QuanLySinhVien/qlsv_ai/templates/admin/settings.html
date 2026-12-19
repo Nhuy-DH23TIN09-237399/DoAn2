@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, csrf %}
+{% from "_season_art.html" import art %}
+{% block title %}Cấu hình{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Giao diện theo mùa lễ</h1>
+  <p>Ở chế độ tự động, giao diện đổi màu, lời chào và hiệu ứng khi gần đến các dịp lớn. Tết Nguyên đán và Trung thu được tính theo âm lịch.</p></div></div>
+<form method="post" class="panel" style="margin-bottom:20px">{{ csrf() }}
+  <div class="panel-head"><div><h2>Chế độ hiển thị</h2><p>Hôm nay hệ thống tự chọn: <b>{{ auto.name }}</b>.</p></div></div>
+  <div class="theme-grid">
+    <label class="theme-card {{ 'on' if mode == 'auto' }}"><input type="radio" name="theme_mode" value="auto" {{ 'checked' if mode == 'auto' }}> Tự động theo lịch
+      <div class="swatch" style="background:repeating-linear-gradient(90deg,#1f4d3f 0 20%,#8e1a1a 20% 40%,#17492c 40% 60%,#1c2858 60% 80%,#6a2047 80%)"></div><b>Đổi theo ngày lễ</b></label>
+    {% for key, t in THEMES.items() %}
+    <label class="theme-card {{ 'on' if mode == key }}"><input type="radio" name="theme_mode" value="{{ key }}" {{ 'checked' if mode == key }}> Luôn dùng
+      <div class="swatch theme-{{ key }}" style="background:linear-gradient(118deg,var(--hero-a),var(--hero-b));padding:4px 0 0 110px;height:70px">{{ art(key) }}</div>
+      <b>{{ t.name }}</b><a class="small" href="{{ url_for('admin.settings', theme_preview=key) }}">Xem thử</a></label>
+    {% endfor %}
+  </div>
+  <div class="form-grid" style="margin-top:16px">
+    <label class="check"><input type="checkbox" name="theme_effects" value="1" {{ 'checked' if effects_on }}> Bật hiệu ứng (tuyết, cánh hoa, pháo hoa…). Người dùng vẫn tắt được trên máy mình.</label>
+    <div><label for="school_name">Tên trường hiển thị</label><input id="school_name" name="school_name" value="{{ school_name }}"></div>
+  </div>
+  <div class="form-actions"><button class="btn primary" type="submit">Lưu cấu hình</button></div>
+</form>
+<form method="post" class="panel" style="margin-bottom:20px">{{ csrf() }}<input type="hidden" name="form" value="rules">
+  <div class="panel-head"><div><h2>Quy định đào tạo</h2><p>Dùng cho điểm danh, đăng ký học phần và xét học vụ. Đặt theo quy chế đào tạo của trường.</p></div></div>
+  <div class="form-grid">
+  {% for key, label, lo, hi, note, val in rules %}
+    <div><label for="r-{{ key }}">{{ label }}</label><input id="r-{{ key }}" name="{{ key }}" type="number" min="{{ lo }}" max="{{ hi }}" value="{{ val }}" required><div class="hint">{{ note }}</div></div>
+  {% endfor %}
+  </div>
+  <div class="form-actions"><button class="btn primary" type="submit">Lưu quy định</button></div>
+</form>
+<section class="panel flush">
+  <div class="panel-head"><div><h2>Lịch đổi giao diện {{ year }}–{{ year + 1 }}</h2><p>Giao diện bắt đầu đổi từ ngày "hiển thị từ" và kết thúc sau ngày lễ.</p></div></div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Dịp lễ</th><th>Ngày chính</th><th>Hiển thị từ</th><th>Đến</th></tr></thead>
+    <tbody>{% for w in calendar %}<tr class="{{ 'row-flag' if w.start <= today <= w.end }}"><td class="cell-main">{{ w.name }}</td><td class="tnum">{{ w.main|dmy }}</td><td class="tnum">{{ w.start|dmy }}</td><td class="tnum">{{ w.end|dmy }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+{% endblock %}

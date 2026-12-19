@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, confirm_btn %}
+{% block title %}Giảng viên{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Giảng viên</h1><p>Thêm giảng viên sẽ tạo luôn tài khoản đăng nhập (mật khẩu tạm hiển thị một lần).</p></div>
+  <a class="btn primary" href="{{ url_for('admin.teacher_form') }}">{{ icon('plus') }}Thêm giảng viên</a></div>
+<section class="panel flush"><div class="table-wrap"><table>
+  <thead><tr><th>Mã GV</th><th>Họ tên</th><th>Đơn vị</th><th>Liên hệ</th><th class="num">Lớp HP {{ cur.code }}</th><th>Cố vấn lớp</th><th>Tài khoản</th><th></th></tr></thead>
+  <tbody>{% for t in rows %}<tr>
+    <td class="tnum">{{ t.teacher_code }}</td><td class="cell-main">{{ t.degree or '' }} {{ t.full_name }}</td><td>{{ t.department or '—' }}</td>
+    <td class="small">{{ t.email or '' }}<div class="cell-sub">{{ t.phone or '' }}</div></td>
+    <td class="num">{{ t.n_sections }}</td><td>{{ t.advised or '—' }}</td>
+    <td>{% if t.username %}<span class="chip {{ 'resolved' if t.account_active else 'new' }}">{{ t.username }}</span>{% else %}<span class="muted small">Chưa có</span>{% endif %}</td>
+    <td class="actions"><a class="btn sm" href="{{ url_for('admin.teacher_form', teacher_id=t.id) }}">{{ icon('edit') }}Sửa</a>
+      {{ confirm_btn(url_for('admin.teacher_delete', teacher_id=t.id), 'Xóa', 'Xóa giảng viên ' ~ t.full_name ~ ' và tài khoản? Lớp học phần sẽ chuyển sang chưa phân công.') }}</td></tr>
+  {% else %}<tr><td colspan="8" class="empty">Chưa có giảng viên.</td></tr>{% endfor %}</tbody>
+</table></div></section>
+{% endblock %}

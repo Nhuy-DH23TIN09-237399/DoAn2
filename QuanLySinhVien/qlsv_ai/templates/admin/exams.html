@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, csrf %}
+{% block title %}Lịch thi{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Lịch thi kết thúc học phần</h1><p>Đợt thi {{ period[0]|dmy }} – {{ period[1]|dmy }}. Tự xếp đảm bảo không sinh viên nào có hai môn thi cùng ca, hạn chế thi hai môn trong một ngày, không trùng phòng.</p></div>
+  <form class="filters" method="get" style="margin:0"><select name="semester" data-autosubmit aria-label="Học kỳ">{% for s in sems %}<option value="{{ s.id }}" {{ 'selected' if s.id == sem.id }}>{{ s.code }}{{ ' (hiện tại)' if s.is_current }}</option>{% endfor %}</select></form>
+</div>
+<div class="actions" style="margin-bottom:16px">
+  <form method="post">{{ csrf() }}<input type="hidden" name="semester" value="{{ sem.id }}"><button class="btn primary" name="action" value="arrange" {{ 'disabled' if not missing }}>{{ icon('calendar') }}Xếp các lớp chưa có lịch ({{ missing|length }})</button></form>
+  {% if rows %}<form method="post" data-confirm="Xếp lại toàn bộ lịch thi học kỳ {{ sem.code }}? Lịch đã công bố sẽ thay đổi.">{{ csrf() }}<input type="hidden" name="semester" value="{{ sem.id }}"><button class="btn" name="action" value="rearrange">{{ icon('refresh') }}Xếp lại toàn bộ</button></form>{% endif %}
+</div>
+<div class="cols-31">
+<section class="panel flush"><div class="table-wrap"><table>
+  <thead><tr><th>Ngày, ca</th><th>Phòng</th><th>Lớp học phần</th><th class="num">Sĩ số</th><th class="num">Cấm thi</th><th>Đổi ca thi</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+    <tr><td><span class="cell-main">{{ r.date_text }}</span><div class="cell-sub">{{ r.slot }}, {{ r.time_text }}</div></td><td>{{ r.room }}</td>
+      <td><span class="cell-main">{{ r.course_name }}</span><div class="cell-sub">{{ r.section_code }}, {{ r.teacher_name or 'chưa phân công' }}</div></td>
+      <td class="num">{{ r.n_students }}</td><td class="num">{{ banned[r.section_id]|length or '—' }}</td>
+      <td><details><summary class="btn sm">{{ icon('edit') }}Sửa</summary>
+        <form method="post" class="stack" style="margin-top:6px;min-width:220px">{{ csrf() }}<input type="hidden" name="semester" value="{{ sem.id }}"><input type="hidden" name="action" value="edit"><input type="hidden" name="section_id" value="{{ r.section_id }}">
+          <select name="exam_date" aria-label="Ngày thi">{% for d in days %}<option value="{{ d.isoformat() }}" {{ 'selected' if d == r.date }}>{{ d|dmy }}</option>{% endfor %}</select>
+          <select name="slot" aria-label="Ca thi">{% for s, e in slots %}<option value="{{ loop.index0 }}" {{ 'selected' if s == r.start_period }}>{{ slot_label(s, e) }} (tiết {{ s }}-{{ e }})</option>{% endfor %}</select>
+          <select name="room" aria-label="Phòng thi">{% for x in rooms %}<option {{ 'selected' if x == r.room }}>{{ x }}</option>{% endfor %}</select>
+          <button class="btn sm primary">Lưu</button></form></details></td></tr>
+  {% else %}<tr><td colspan="6" class="empty">Chưa có lịch thi. Bấm "Xếp các lớp chưa có lịch" để hệ thống tự xếp.</td></tr>{% endfor %}
+  </tbody></table></div></section>
+<section class="panel">
+  <div class="panel-head"><div><h2>Không đủ điều kiện dự thi</h2><p>Vắng quá số buổi cho phép (tính đến hôm nay). Danh sách gửi kèm phòng thi.</p></div></div>
+  <ul class="list">{% for b in banned_list %}
+    <li><div class="grow"><b>{{ b.full_name }}</b><div class="cell-sub">{{ b.student_code }}, {{ b.course_name }} ({{ b.section_code }})</div></div><span class="chip new">Cấm thi</span></li>
+  {% else %}<li class="muted">Không có sinh viên nào.</li>{% endfor %}</ul>
+</section>
+</div>
+{% endblock %}

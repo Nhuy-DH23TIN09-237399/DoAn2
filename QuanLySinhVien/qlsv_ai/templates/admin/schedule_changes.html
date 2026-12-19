@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, csrf %}
+{% block title %}Thay đổi lịch dạy{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Thay đổi lịch dạy</h1><p>Các buổi dạy thay, nghỉ và dạy bù. Mỗi thay đổi tự gửi thông báo cho sinh viên lớp học phần và hiện trên lịch của giảng viên.</p></div>
+  <div class="actions"><a class="btn" href="{{ url_for('admin.schedule') }}">{{ icon('calendar') }}Thời khóa biểu</a>
+    <a class="btn primary" href="{{ url_for('admin.schedule_absence') }}">{{ icon('plus') }}Giảng viên vắng</a></div></div>
+<div class="tabs">
+  <a href="{{ url_for('admin.schedule_changes') }}" class="{{ 'active' if scope == 'upcoming' }}">Sắp diễn ra</a>
+  <a href="{{ url_for('admin.schedule_changes', scope='all') }}" class="{{ 'active' if scope == 'all' }}">Cả học kỳ</a>
+</div>
+<section class="panel flush"><div class="table-wrap"><table>
+  <thead><tr><th>Buổi bị ảnh hưởng</th><th>Lớp học phần</th><th>Giảng viên</th><th>Xử lý</th><th>Lý do</th><th></th></tr></thead>
+  <tbody>{% for c in rows %}<tr>
+    <td class="tnum"><span class="cell-main">{{ WEEKDAYS[c.weekday] }}, {{ c.date|dmy }}</span><div class="cell-sub">Tiết {{ c.start_period }}-{{ c.end_period }}, phòng {{ c.room }}</div></td>
+    <td><span class="cell-main">{{ c.course_name }}</span><div class="cell-sub">{{ c.section_code }}, lớp {{ c.class_code or '—' }}</div></td>
+    <td>{{ c.teacher_label }}</td>
+    <td>{% if c.kind == 'substitute' %}<span class="chip submitted">Dạy thay</span><div class="cell-sub">{{ c.sub_label }}</div>
+      {% elif c.has_makeup %}<span class="chip open">Nghỉ, dạy bù</span><div class="cell-sub">{{ c.makeup|dmy }}, tiết {{ c.makeup_start }}-{{ c.makeup_end }}, phòng {{ c.makeup_room }}</div>
+      {% else %}<span class="chip new">Nghỉ, chưa xếp bù</span>{% endif %}</td>
+    <td class="small" style="white-space:normal;max-width:260px">{{ c.reason }}<div class="cell-sub">{{ c.creator or '' }}, {{ c.created_at|dmy }}</div></td>
+    <td class="actions">
+      {% if c.kind == 'cancel' and not c.has_makeup %}<a class="btn sm" href="{{ url_for('admin.schedule_change', schedule_id=c.schedule_id, date=c.original_date) }}" data-tip="Chọn ngày, tiết, phòng dạy bù cho buổi đã nghỉ">Xếp lịch bù</a>{% endif %}
+      <form class="inline" method="post" action="{{ url_for('admin.schedule_change_delete', change_id=c.id) }}" data-confirm="Hủy thay đổi này? Buổi học trở lại như lịch cố định và sinh viên được thông báo.">{{ csrf() }}<input type="hidden" name="next" value="{{ request.full_path }}"><button class="btn sm danger" type="submit">{{ icon('x') }}Hủy</button></form>
+    </td></tr>
+  {% else %}<tr><td colspan="6" class="empty">Không có thay đổi nào. Khi giảng viên báo vắng, bấm "Giảng viên vắng" để xử lý.</td></tr>{% endfor %}</tbody>
+</table></div></section>
+{% endblock %}

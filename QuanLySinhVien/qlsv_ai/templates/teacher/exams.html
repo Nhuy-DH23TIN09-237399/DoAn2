@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon %}
+{% block title %}Lịch thi{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Lịch thi {{ cur.code }}</h1><p>Lịch thi kết thúc học phần các lớp thầy/cô phụ trách, do Phòng đào tạo xếp. Sinh viên vắng quá số buổi cho phép không được dự thi.</p></div>
+</div>
+<section class="panel flush"><div class="table-wrap"><table>
+  <thead><tr><th>Ngày thi</th><th>Ca</th><th>Phòng</th><th>Lớp học phần</th><th class="num">Sĩ số</th><th class="num">Cấm thi</th><th></th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+    <tr><td class="cell-main">{{ r.date_text }}</td><td>{{ r.slot }}<div class="cell-sub">{{ r.time_text }}</div></td><td>{{ r.room }}</td>
+      <td><span class="cell-main">{{ r.course_name }}</span><div class="cell-sub">{{ r.section_code }}</div></td>
+      <td class="num">{{ r.n_students }}</td><td class="num">{{ banned[r.section_id] or '—' }}</td>
+      <td><a class="btn sm" href="{{ url_for('teacher.attendance', section_id=r.section_id) }}">{{ icon('check') }}Chuyên cần</a></td></tr>
+  {% else %}<tr><td colspan="7" class="empty">Phòng đào tạo chưa công bố lịch thi.</td></tr>{% endfor %}
+  </tbody></table></div></section>
+{% endblock %}

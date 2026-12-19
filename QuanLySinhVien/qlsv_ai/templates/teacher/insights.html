@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, risk, prob, pred, letter, factors, csrf %}
+{% from "_charts.html" import risk_bar %}
+{% block title %}Dự báo lớp {{ s.code }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Dự báo lớp {{ s.course_name }}</h1><p>{{ s.code }}, {{ s.semester }}. Mô hình: {{ engine or '—' }}. Dự báo cập nhật ngay khi thầy/cô nhập thêm điểm.</p></div>
+  <div class="actions"><a class="btn" href="{{ url_for('teacher.section', section_id=s.id) }}">{{ icon('edit') }}Bảng điểm</a></div>
+</div>
+<div class="cols" style="margin-bottom:20px">
+  <section class="panel">
+    <div class="panel-head"><h2>Phân bố mức rủi ro</h2><p>{{ rows|length }} sinh viên chưa có tổng kết.</p></div>
+    {{ risk_bar(counts, RISK) }}
+  </section>
+  <section class="panel">
+    <div class="ledger" style="margin:0;border:0">
+      <div><div class="v">{% if pass_rate is not none %}<span class="pred">{{ pass_rate }}%</span>{% else %}—{% endif %}</div><div class="l">Tỉ lệ qua môn dự kiến</div></div>
+      <div><div class="v">{{ s.n_mid }}/{{ s.n_students }}</div><div class="l">Đã có điểm giữa kỳ</div></div>
+    </div>
+    {% if s.n_mid < s.n_students %}<p class="callout" style="margin-top:8px">Nhập điểm giữa kỳ giúp dự báo chính xác hơn: sai số trung bình của mô hình giảm rõ khi có điểm giữa kỳ.</p>{% endif %}
+  </section>
+</div>
+<section class="panel flush">
+  <div class="panel-head"><div><h2>Sinh viên theo mức rủi ro</h2><p>Gửi cảnh báo sớm để cố vấn học tập và sinh viên cùng nắm tình hình.</p></div></div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Sinh viên</th><th class="num">CC</th><th class="num">GK</th><th class="num">Dự đoán</th><th>Xác suất rớt</th><th>Rủi ro</th><th>Yếu tố ảnh hưởng</th><th>Cảnh báo sớm</th></tr></thead>
+    <tbody>
+    {% for r in rows %}{% set p = r.pred %}
+      <tr class="{{ 'row-flag' if p.risk in ('high', 'critical', 'impossible') }}">
+        <td><a class="cell-main" href="{{ url_for('teacher.student', student_id=r.student_id) }}">{{ r.full_name }}</a><div class="cell-sub">{{ r.student_code }}</div></td>
+        <td class="num">{{ r.attendance|score }}</td><td class="num">{{ r.midterm|score }}</td>
+        <td class="num" style="white-space:nowrap">{{ pred(p.pred_total) }} {{ letter(p.pred_letter) }}</td><td>{{ prob(p) }}</td><td>{{ risk(p) }}</td>
+        <td style="min-width:230px">{{ factors(p.factors[:2]) }}</td>
+        <td>
+          {% if r.student_id in open_alerts %}<span class="chip in_progress">Đã có cảnh báo</span>
+          {% elif p.risk in ('medium', 'high', 'critical', 'impossible') %}
+          <details><summary class="btn sm">{{ icon('flag') }}Gửi</summary>
+            <form method="post" action="{{ url_for('teacher.alert_new') }}" style="margin-top:6px;min-width:240px">{{ csrf() }}
+              <input type="hidden" name="section_id" value="{{ s.id }}"><input type="hidden" name="student_id" value="{{ r.student_id }}">
+              <select name="level" style="margin-bottom:6px"><option>Theo dõi</option><option selected>Cảnh báo</option><option>Nghiêm trọng</option></select>
+              <textarea name="reason" maxlength="400" required style="min-height:60px" placeholder="Lý do: vắng nhiều, chưa nộp bài…"></textarea>
+              <button class="btn sm primary" type="submit" style="margin-top:6px">Gửi cảnh báo</button></form>
+          </details>{% else %}<span class="muted small">—</span>{% endif %}
+        </td>
+      </tr>
+    {% else %}<tr><td colspan="8" class="empty">Không có sinh viên nào đang chờ điểm tổng kết.</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+</section>
+{% endblock %}

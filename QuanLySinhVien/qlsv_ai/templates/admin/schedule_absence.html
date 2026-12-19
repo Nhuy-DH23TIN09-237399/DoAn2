@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, session_tag %}
+{% block title %}Giảng viên vắng{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Giảng viên vắng</h1><p>Chọn giảng viên và khoảng ngày vắng; hệ thống liệt kê các buổi dạy bị ảnh hưởng để xếp người dạy thay hoặc cho nghỉ và dạy bù từng buổi.</p></div>
+  <a class="btn" href="{{ url_for('admin.schedule_changes') }}">{{ icon('list') }}Các thay đổi</a></div>
+<form class="panel" method="get" style="margin-bottom:20px">
+  <div class="form-grid" style="grid-template-columns:2fr 1fr 1fr auto;align-items:end">
+    <div><label for="teacher_id">Giảng viên vắng</label><select id="teacher_id" name="teacher_id" required><option value="">Chọn giảng viên</option>
+      {% for t in teachers %}<option value="{{ t.id }}" {{ 'selected' if t.id == tid }}>{{ t.degree or '' }} {{ t.full_name }} ({{ t.teacher_code }})</option>{% endfor %}</select></div>
+    <div><label for="from">Từ ngày</label><input id="from" name="from" type="date" value="{{ d1.isoformat() }}" required></div>
+    <div><label for="to">Đến ngày</label><input id="to" name="to" type="date" value="{{ d2.isoformat() }}" required></div>
+    <div><button class="btn primary" type="submit">{{ icon('search') }}Tìm buổi dạy</button></div>
+  </div>
+</form>
+{% if tid %}
+<section class="panel flush">
+  <div class="panel-head"><div><h2>Buổi dạy từ {{ d1|dmy }} đến {{ d2|dmy }}</h2><p>{{ sessions|length }} buổi. Buổi đã xử lý hiển thị cách xử lý hiện tại.</p></div></div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Ngày</th><th>Lớp học phần</th><th>Giờ, phòng</th><th>Tình trạng</th><th></th></tr></thead>
+    <tbody>{% for s in sessions %}<tr class="{{ 'row-flag' if s.status == 'normal' }}">
+      <td class="tnum"><span class="cell-main">{{ WEEKDAYS[s.weekday] }}</span><div class="cell-sub">{{ s.date|dmy }}</div></td>
+      <td><span class="cell-main">{{ s.course_name }}</span><div class="cell-sub">{{ s.section_code }}, lớp {{ s.class_code or '—' }}</div></td>
+      <td>Tiết {{ s.start_period }}-{{ s.end_period }} ({{ s.time_text }})<div class="cell-sub">Phòng {{ s.room }}</div></td>
+      <td>{% if s.status == 'normal' %}<span class="muted small">Chưa xử lý</span>{% else %}{{ session_tag(s) }}<div class="cell-sub">{{ s.change.kind_label }}{% if s.change.sub_label %}: {{ s.change.sub_label }}{% endif %}</div>{% endif %}</td>
+      <td class="actions">{% if s.status == 'normal' %}<a class="btn sm primary" href="{{ url_for('admin.schedule_change', schedule_id=s.id, date=s.date.isoformat(), next=request.full_path) }}">Xử lý buổi này</a>{% endif %}</td>
+    </tr>{% else %}<tr><td colspan="5" class="empty">Giảng viên không có buổi dạy nào trong khoảng ngày này.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+{% endif %}
+{% endblock %}

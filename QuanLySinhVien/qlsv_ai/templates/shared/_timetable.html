@@ -1,0 +1,28 @@
+<div class="table-wrap">
+<table class="timetable">
+  <thead><tr><th class="period">Tiết</th>{% for d in tt.days %}{% set dd = tt.dates.get(d) if tt.dates else none %}
+    <th class="{{ 'today' if (dd and dd == today) or (not dd and d == today_wd) }}">{{ WEEKDAYS[d] }}{% if dd %}<br><span style="font-weight:500">{{ dd.strftime('%d/%m') }}</span>{% endif %}</th>{% endfor %}</tr></thead>
+  <tbody>
+  {% for p in tt.periods %}
+    <tr {% if p == 7 %}class="after-lunch"{% endif %}>
+      <td class="period"><strong>{{ p }}</strong><br>{{ PERIOD_STARTS[p - 1] }}</td>
+      {% for d in tt.days %}{% set cell = tt.cells.get((p, d)) %}{% set dd = tt.dates.get(d) if tt.dates else none %}
+        {% set is_today = (dd and dd == today) or (not dd and d == today_wd) %}
+        {% if cell is none %}<td class="{{ 'today' if is_today }}"></td>
+        {% elif cell != 'skip' %}{% set e = cell.entry %}
+          <td rowspan="{{ cell.span }}" class="slot {{ 'today' if is_today }}">
+            <div class="slot-box c{{ e.course_id % 6 }} st-{{ e.status or 'normal' }}"{% if e.change %} data-tip="{{ e.change.kind_label }}: {{ e.change.reason }}"{% endif %}>
+              {% if e.status == 'cancelled' %}<em class="slot-flag">Nghỉ</em>{% elif e.status == 'makeup' %}<em class="slot-flag">Dạy bù</em>{% elif e.status in ('substitute', 'substitute_in') %}<em class="slot-flag">Dạy thay</em>{% endif %}
+              <strong>{{ e.course_name }}</strong>
+              <span>{{ e.time_text }}, phòng {{ e.room }}</span>
+              <span>{{ e.section_code }}</span>
+              <span>{{ e.teacher_label if role != 'teacher' or e.status == 'substitute_in' else ('Lớp ' ~ (e.class_code or '')) }}</span>
+            </div>
+          </td>
+        {% endif %}
+      {% endfor %}
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>

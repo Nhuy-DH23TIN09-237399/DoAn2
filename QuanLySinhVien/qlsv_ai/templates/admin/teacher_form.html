@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Sửa' if editing else 'Thêm' }} giảng viên{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>{{ 'Sửa thông tin giảng viên' if editing else 'Thêm giảng viên' }}</h1>
+  <p>{% if not editing %}Tên đăng nhập là mã giảng viên viết thường.{% endif %}</p></div></div>
+<form class="panel" method="post" style="max-width:820px">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="form-grid">
+    <div><label for="teacher_code">Mã giảng viên <span class="req">*</span></label><input id="teacher_code" name="teacher_code" value="{{ t.teacher_code }}" required></div>
+    <div><label for="full_name">Họ tên <span class="req">*</span></label><input id="full_name" name="full_name" value="{{ t.full_name }}" required></div>
+    <div><label for="degree">Học vị</label><select id="degree" name="degree">{% for d in ['', 'CN.', 'ThS.', 'TS.', 'PGS.TS.', 'GS.TS.'] %}<option value="{{ d }}" {{ 'selected' if t.degree == d }}>{{ d or 'Không ghi' }}</option>{% endfor %}</select></div>
+    <div><label for="department">Bộ môn / Khoa</label><input id="department" name="department" value="{{ t.department|blank }}"></div>
+    <div><label for="email">Email</label><input id="email" name="email" type="email" value="{{ t.email|blank }}"></div>
+    <div><label for="phone">Số điện thoại</label><input id="phone" name="phone" value="{{ t.phone|blank }}"></div>
+  </div>
+  <div class="form-actions"><button class="btn primary" type="submit">{{ 'Lưu thay đổi' if editing else 'Thêm và tạo tài khoản' }}</button><a class="btn ghost" href="{{ url_for('admin.teachers') }}">Hủy</a></div>
+</form>
+{% endblock %}

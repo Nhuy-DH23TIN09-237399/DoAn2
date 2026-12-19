@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% from "_season_art.html" import art %}
+{% block title %}Đăng nhập{% endblock %}
+{% block bare %}
+<div class="login">
+  <section class="login-art" aria-label="Giới thiệu">
+    <canvas data-season-canvas aria-hidden="true"></canvas>
+    <div class="school"><span class="brand-mark"><svg viewBox="0 0 24 24" class="icon" style="stroke:#fff"><use href="#i-cap"/></svg></span>{{ school_name }}</div>
+    <div class="art">{{ art(theme.key) }}</div>
+    <div class="big">
+      <h1>{% if theme.is_holiday %}{{ theme.greeting }}{% else %}Quản lý học tập và dự báo kết quả bằng AI{% endif %}</h1>
+      <p>Theo dõi điểm, lịch học và nhận cảnh báo sớm trước kỳ thi. Dự báo do mô hình học máy tính từ lịch sử học tập; điểm chính thức vẫn do giảng viên và Phòng đào tạo quyết định.</p>
+    </div>
+  </section>
+  <section class="login-form">
+    <div class="box">
+      <h2>Đăng nhập</h2>
+      <p class="muted">Dùng mã sinh viên, mã giảng viên hoặc tài khoản Phòng đào tạo.</p>
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}<div class="flash {{ category }}" role="status">{{ message }}</div>{% endfor %}
+      {% endwith %}
+      <form method="post" autocomplete="on">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="field"><label for="username">Tên đăng nhập</label>
+          <input id="username" name="username" value="{{ username }}" required autofocus autocapitalize="none" spellcheck="false"></div>
+        <div class="field"><label for="password">Mật khẩu</label>
+          <input id="password" name="password" type="password" required autocomplete="current-password"></div>
+        <button class="btn primary" type="submit">Đăng nhập</button>
+      </form>
+      <div class="demo">
+        <p style="margin-bottom:6px">Tài khoản dùng thử</p>
+        <table>
+          <tr><td>Phòng đào tạo</td><td><code>admin</code></td><td><code>admin123</code></td></tr>
+          <tr><td>Giảng viên, cố vấn</td><td><code>gv01</code></td><td><code>gv123456</code></td></tr>
+          <tr><td>Sinh viên học tốt</td><td><code>sv240001</code></td><td><code>sv123456</code></td></tr>
+          <tr><td>Sinh viên có nguy cơ</td><td><code>sv240005</code></td><td><code>sv123456</code></td></tr>
+        </table>
+        <p class="hint">Mã lớp phụ thuộc năm chạy: nếu không đăng nhập được, xem bảng Tài khoản trong trang quản trị.</p>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}

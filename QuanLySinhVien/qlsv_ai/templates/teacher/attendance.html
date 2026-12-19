@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, csrf, session_tag %}
+{% block title %}Điểm danh {{ s.code }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Điểm danh: {{ s.course_name }}</h1><p>{{ s.code }}, {{ s.semester }}. Đã học {{ held|length }}/{{ planned }} buổi. Mỗi sinh viên được vắng tối đa {{ (summary.values()|list)[0].allowed if summary else 0 }} buổi (có phép hay không phép đều tính).</p></div>
+  <div class="actions">
+    <a class="btn" href="{{ url_for('teacher.section', section_id=s.id) }}">{{ icon('edit') }}Bảng điểm</a>
+    {% if s.is_current %}<a class="btn" href="{{ url_for('teacher.section_insights', section_id=s.id) }}">{{ icon('spark') }}Dự báo</a>{% endif %}
+  </div>
+</div>
+
+{% if held %}
+<nav class="session-strip" aria-label="Chọn buổi học">
+  {% for x in held %}{% set key = x.date.isoformat() ~ ':' ~ x.start_period %}
+  <a href="{{ url_for('teacher.attendance', section_id=s.id, session=key) }}" class="{{ 'active' if sel and x.date == sel.date and x.start_period == sel.start_period }} {{ 'done' if x.taken else 'todo' }}"
+     {% if sel and x.date == sel.date and x.start_period == sel.start_period %}aria-current="true"{% endif %}>
+    <b>{{ x.date.strftime('%d/%m') }}</b><span>{{ 'Đã điểm danh' if x.taken else 'Chưa điểm danh' }}</span>
+  </a>{% endfor %}
+</nav>
+{% endif %}
+
+<div class="cols-31">
+<section class="panel flush">
+  {% if sel %}
+  <form method="post">{{ csrf() }}
+    <input type="hidden" name="session" value="{{ sel.date.isoformat() }}:{{ sel.start_period }}">
+    <div class="panel-head" style="padding:16px 18px 0"><div><h2>Buổi {{ sel.date|dmy }}, {{ sel.time_text }}</h2>
+      <p>Phòng {{ sel.room }}{% if sel.taken %}. Đã điểm danh, có thể sửa lại.{% else %}. Mặc định tất cả có mặt, chỉ cần chọn sinh viên vắng.{% endif %} {{ session_tag(sel) }}</p></div>
+      <button class="btn sm" type="button" data-all-present>{{ icon('check') }}Tất cả có mặt</button></div>
+    <div class="table-wrap"><table class="att-table">
+      <thead><tr><th>Sinh viên</th>{% for k, v in STATUS.items() %}<th class="att-h">{{ v }}</th>{% endfor %}<th class="num">Đã vắng</th></tr></thead>
+      <tbody>
+      {% for e in roster %}{% set cur = current.get(e.id, 'present') %}{% set sm = summary.get(e.id) %}
+        <tr class="{{ 'row-flag' if sm and sm.banned }}">
+          <td><span class="cell-main">{{ e.full_name }}</span><div class="cell-sub">{{ e.student_code }}</div></td>
+          {% for k, v in STATUS.items() %}
+          <td class="att-c"><label class="att-opt {{ k }}"><input type="radio" name="st_{{ e.id }}" value="{{ k }}" {{ 'checked' if cur == k }} aria-label="{{ v }} – {{ e.full_name }}"><span></span></label></td>
+          {% endfor %}
+          <td class="num">{{ sm.missed if sm else 0 }}/{{ planned }}</td>
+        </tr>
+      {% endfor %}
+      </tbody></table></div>
+    <div class="form-actions" style="padding:0 18px 18px">{% if s.is_current %}<button class="btn primary">{{ icon('check') }}Lưu điểm danh</button>{% else %}<span class="muted">Học kỳ đã kết thúc, chỉ xem.</span>{% endif %}</div>
+  </form>
+  {% else %}
+  <p class="empty">Lớp chưa có buổi học nào diễn ra.</p>
+  {% endif %}
+</section>
+
+<section class="panel">
+  <div class="panel-head"><div><h2>Tổng hợp chuyên cần</h2><p>Điểm chuyên cần gợi ý = 10 × (có mặt + ½ đi muộn + ½ vắng có phép) ÷ số buổi đã điểm danh.</p></div></div>
+  {% set banned = summary.values()|selectattr('banned')|list %}{% set near = summary.values()|selectattr('near')|list %}
+  <div class="ledger" style="margin:0 0 12px;border:0">
+    <div><div class="v">{{ banned|length }}</div><div class="l">Không đủ điều kiện dự thi</div></div>
+    <div><div class="v">{{ near|length }}</div><div class="l">Chạm giới hạn vắng</div></div>
+  </div>
+  <ul class="list">
+  {% for e in roster %}{% set sm = summary.get(e.id) %}{% if sm and (sm.banned or sm.near) %}
+    <li><div class="grow"><b>{{ e.full_name }}</b><div class="cell-sub">Vắng {{ sm.missed }}/{{ sm.planned }} buổi ({{ sm.pct }}%), gợi ý chuyên cần {{ sm.score|score }}</div></div>
+      {% if sm.banned %}<span class="chip new">Cấm thi</span>{% else %}<span class="chip submitted">Sát ngưỡng</span>{% endif %}</li>
+  {% endif %}{% else %}<li class="muted">Chưa có dữ liệu.</li>{% endfor %}
+  </ul>
+  {% if s.grade_status == 'open' %}
+  <form method="post" action="{{ url_for('teacher.attendance_apply', section_id=s.id) }}" style="margin-top:14px">{{ csrf() }}
+    <button class="btn">{{ icon('refresh') }}Dùng điểm gợi ý cho cột chuyên cần</button>
+    <p class="hint">Ghi đè cột chuyên cần trong bảng điểm bằng điểm tính từ điểm danh. Thầy/cô vẫn sửa tay được sau đó.</p>
+  </form>
+  {% endif %}
+</section>
+</div>
+{% endblock %}

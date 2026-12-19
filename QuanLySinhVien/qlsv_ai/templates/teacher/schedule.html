@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Lịch giảng dạy{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Lịch giảng dạy</h1><p>Lịch theo tuần của các lớp thầy/cô phụ trách, kèm các buổi được phân công dạy thay. Thay đổi do Phòng đào tạo cập nhật.</p></div>
+  <form class="filters" method="get" style="margin:0"><select name="semester" data-autosubmit aria-label="Học kỳ">{% for s in sems %}<option value="{{ s.id }}" {{ 'selected' if s.id == sem_id }}>{{ s.code }}{{ ' (hiện tại)' if s.is_current }}</option>{% endfor %}</select></form>
+</div>
+{% set endpoint = 'teacher.schedule' %}{% include "shared/_week_nav.html" %}
+{% if sessions %}<section class="panel" style="padding:12px">{% include "shared/_timetable.html" %}</section>
+{% else %}<div class="panel"><p class="empty">Tuần này không có lịch dạy.</p></div>{% endif %}
+{% include "shared/_week_changes.html" %}
+{% endblock %}

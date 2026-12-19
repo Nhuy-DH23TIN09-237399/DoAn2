@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, csrf %}
+{% block title %}Đăng ký học phần{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Đăng ký học phần</h1><p>Mở đợt đăng ký cho học kỳ, theo dõi sĩ số lớp học phần và sinh viên chưa đủ khối lượng tối thiểu.</p></div>
+  <form class="filters" method="get" style="margin:0"><select name="semester" data-autosubmit aria-label="Học kỳ">{% for s in sems %}<option value="{{ s.id }}" {{ 'selected' if sem and s.id == sem.id }}>{{ s.code }}{{ ' (hiện tại)' if s.is_current }}</option>{% endfor %}</select></form>
+</div>
+{% if sem %}
+<div class="cols" style="margin-bottom:20px">
+  <section class="panel">
+    <div class="panel-head"><div><h2>Đợt đăng ký {{ sem.code }}</h2>
+      <p>{% if state == 'open' %}Đang mở, đóng hết ngày {{ sem.reg_close|dmy }}.{% elif state == 'upcoming' %}Sẽ mở từ {{ sem.reg_open|dmy }}.{% elif state == 'closed' %}Đã đóng ngày {{ sem.reg_close|dmy }}.{% else %}Chưa đặt đợt đăng ký.{% endif %}</p></div>
+      <span class="chip {{ {'open': 'resolved', 'upcoming': 'open', 'closed': 'locked', 'none': 'locked'}[state] }}">{{ {'open': 'Đang mở', 'upcoming': 'Sắp mở', 'closed': 'Đã đóng', 'none': 'Chưa đặt'}[state] }}</span></div>
+    <form method="post" class="form-grid">{{ csrf() }}<input type="hidden" name="semester" value="{{ sem.id }}">
+      <label>Ngày mở<input type="date" name="reg_open" value="{{ sem.reg_open or '' }}" required></label>
+      <label>Ngày đóng<input type="date" name="reg_close" value="{{ sem.reg_close or '' }}" required></label>
+      <div class="form-actions"><button class="btn primary">{{ icon('check') }}Lưu đợt đăng ký</button></div>
+    </form>
+  </section>
+  <section class="panel">
+    <div class="panel-head"><div><h2>Khối lượng đăng ký</h2><p>Tối thiểu theo cấu hình hiện tại. Danh sách để cố vấn học tập nhắc sinh viên.</p></div></div>
+    <div class="ledger" style="margin:0 0 10px;border:0">
+      <div><div class="v">{{ st.ok }}/{{ st.total }}</div><div class="l">Đủ tối thiểu</div></div>
+      <div><div class="v">{{ st.below|length }}</div><div class="l">Chưa đủ</div></div>
+      <div><div class="v">{{ st.none|length }}</div><div class="l">Chưa đăng ký</div></div>
+    </div>
+    {% set lst = st.below + st.none %}
+    {% if lst %}<details><summary class="btn sm">Xem {{ lst|length }} sinh viên</summary>
+      <ul class="list" style="margin-top:8px">{% for r in lst[:60] %}<li><div class="grow"><a href="{{ url_for('admin.student_detail', student_id=r.id) }}">{{ r.full_name }}</a> <span class="cell-sub">{{ r.student_code }}, {{ r.class_code }}</span></div><span class="tnum">{{ r.credits }} TC</span></li>{% endfor %}</ul></details>{% endif %}
+  </section>
+</div>
+<section class="panel flush">
+  <div class="panel-head" style="padding:16px 18px 0"><div><h2>Lớp học phần mở trong học kỳ</h2><p>Thêm, sửa lớp và xếp lịch tại mục Lớp học phần.</p></div>
+    <a class="btn sm" href="{{ url_for('admin.sections', semester=sem.id) }}">{{ icon('grid') }}Quản lý lớp học phần</a></div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Lớp học phần</th><th>Dành cho</th><th>Lịch học</th><th>Giảng viên</th><th class="num">Đã đăng ký</th></tr></thead>
+    <tbody>{% for o in offers %}
+      <tr><td><span class="cell-main">{{ o.course_name }}</span><div class="cell-sub">{{ o.code }}, {{ o.credits }} TC</div></td>
+        <td>{{ o.class_code or 'Học lại / tự do' }}</td><td class="cell-sub" style="max-width:280px">{{ o.slot_text }}</td><td>{{ o.teacher_label }}</td>
+        <td class="num"><span class="{{ 'need-no' if o.full }}">{{ o.n_students }}/{{ o.capacity }}</span><div class="meter" style="width:80px;margin-left:auto"><i class="fill-{{ 'serious' if o.full else 'good' }}" style="width:{{ [100, (100 * o.n_students / o.capacity)|round(0)]|min }}%"></i></div></td></tr>
+    {% else %}<tr><td colspan="5" class="empty">Học kỳ chưa có lớp học phần.</td></tr>{% endfor %}</tbody></table></div>
+</section>
+{% endif %}
+{% endblock %}

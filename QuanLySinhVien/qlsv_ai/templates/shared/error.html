@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="error-page">
+  <div class="code">{{ code }}</div>
+  <h1>{{ title }}</h1>
+  <p class="muted" style="margin-top:8px">{{ message }}</p>
+  <p style="margin-top:18px"><a class="btn primary" href="{{ url_for('auth.index') }}">Về trang chính</a></p>
+</div>
+{% endblock %}
+{% block bare %}
+<div class="error-page">
+  <div class="code">{{ code }}</div>
+  <h1>{{ title }}</h1>
+  <p class="muted" style="margin-top:8px">{{ message }}</p>
+  <p style="margin-top:18px"><a class="btn primary" href="{{ url_for('auth.login') }}">Đến trang đăng nhập</a></p>
+</div>
+{% endblock %}

@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, csrf, risk, prob, pred, letter, pred_tag, factors %}
+{% block title %}Đăng ký học phần{% endblock %}
+{% block content %}
+{% if not sem %}
+<div class="page-head"><div><h1>Đăng ký học phần</h1><p>Hiện chưa có đợt đăng ký học phần nào. Phòng đào tạo sẽ thông báo khi mở đợt.</p></div></div>
+{% else %}
+<div class="page-head">
+  <div><h1>Đăng ký học phần {{ sem.code }}</h1>
+    <p>{% if state == 'open' %}Đợt đăng ký mở đến hết ngày {{ sem.reg_close|dmy }}.{% elif state == 'upcoming' %}Đợt đăng ký sẽ mở từ ngày {{ sem.reg_open|dmy }}. Bạn có thể xem trước lớp học phần và dự báo.{% else %}Đợt đăng ký đã đóng ngày {{ sem.reg_close|dmy }}.{% endif %}
+    Khối lượng hợp lệ: {{ lim.min }} đến {{ lim.max }} tín chỉ.</p></div>
+</div>
+
+<div class="ledger">
+  <div><div class="v tnum">{{ credits }}<small> / {{ lim.max }} TC</small></div><div class="l">Đã đăng ký{% if credits < lim.min %}, còn thiếu {{ lim.min - credits }} TC tối thiểu{% endif %}</div></div>
+  <div><div class="v">{% if sem_gpa is not none %}<span class="pred">{{ sem_gpa|gpa }}</span>{% else %}—{% endif %}</div><div class="l">GPA học kỳ dự kiến {{ pred_tag() }}</div></div>
+  <div><div class="v">{{ risky|length }}</div><div class="l">Môn đã chọn có nguy cơ rớt</div></div>
+</div>
+
+{% if lim.warned %}
+<p class="callout warn">{{ icon('triangle') }} Bạn đang ở diện <b>{{ lim.standing.label|lower }}</b> ({{ lim.standing.semester }}), nên chỉ được đăng ký tối đa {{ lim.max }} tín chỉ. Ưu tiên học lại các môn chưa đạt và trao đổi với cố vấn học tập.</p>
+{% endif %}
+{% if risky and credits > lim.min %}
+<p class="callout">{{ icon('spark') }} Mô hình dự báo {{ risky|length }} môn bạn chọn có nguy cơ rớt ({{ risky|map(attribute='course_name')|join(', ') }}). Có thể cân nhắc giảm bớt khối lượng để tập trung, hoặc xem các yếu tố ảnh hưởng bên dưới.</p>
+{% endif %}
+
+<section class="panel flush" style="margin-bottom:20px">
+  <div class="panel-head" style="padding:16px 18px 0"><div><h2>Đã đăng ký</h2><p>Dự báo dựa trên kết quả các học kỳ đã có điểm và khối lượng đăng ký ({{ engine or 'chưa có mô hình' }}). Kết quả học kỳ đang học chưa được tính.</p></div></div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Môn học</th><th>Lịch học</th><th class="num">TC</th><th class="num">Dự báo</th><th>Xác suất rớt</th><th>Yếu tố chính</th><th></th></tr></thead>
+    <tbody>
+    {% for m in mine %}{% set p = m.pred %}{% set o = offers|selectattr('id', 'equalto', m.id)|first %}
+      <tr><td><span class="cell-main">{{ m.course_name }}</span><div class="cell-sub">{{ m.section_code }}</div></td>
+        <td class="cell-sub" style="max-width:260px">{{ o.slot_text if o else '' }}</td><td class="num">{{ m.credits }}</td>
+        <td class="num" style="white-space:nowrap">{% if p %}{{ pred(p.pred_total) }} {{ letter(p.pred_letter) }}{% else %}—{% endif %}</td>
+        <td>{% if p %}{{ prob(p) }}{% endif %}</td><td style="min-width:200px">{% if p %}{{ factors(p.factors[:2]) }}{% endif %}</td>
+        <td>{% if state == 'open' %}<form method="post" data-confirm="Hủy đăng ký {{ m.course_name }}?">{{ csrf() }}<input type="hidden" name="section_id" value="{{ m.id }}"><input type="hidden" name="action" value="drop"><button class="btn sm danger">{{ icon('x') }}Hủy</button></form>{% endif %}</td></tr>
+    {% else %}<tr><td colspan="7" class="empty">Bạn chưa đăng ký lớp học phần nào.</td></tr>{% endfor %}
+    </tbody></table></div>
+</section>
+
+{% for key, title in groups %}{% set items = offers|selectattr('group', 'equalto', key)|list %}{% if items %}
+<section class="panel flush" style="margin-bottom:20px">
+  <div class="panel-head" style="padding:16px 18px 0"><div><h2>{{ title }}</h2><p>Cột "Nếu đăng ký" là dự báo của mô hình học máy khi bạn học thêm môn đó cùng các môn đã chọn. Với môn mới mở chưa có dữ liệu, dự báo chỉ dựa vào kết quả học tập của bạn nên các môn này có dự báo gần giống nhau.</p></div></div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Môn học</th><th>Lịch học, giảng viên</th><th class="num">TC</th><th class="num">Sĩ số</th><th class="num">Nếu đăng ký {{ pred_tag('dự báo') }}</th><th>Xác suất rớt</th><th></th></tr></thead>
+    <tbody>
+    {% for o in items %}{% set p = o.pred %}
+      <tr class="{{ 'row-flag' if p and not o.mine and p.risk in ('high', 'critical') }}">
+        <td><span class="cell-main">{{ o.course_name }}</span> {% if o.retake %}<span class="chip submitted">Học lại</span>{% elif o.passed %}<span class="chip resolved">Đã đạt</span>{% endif %}<div class="cell-sub">{{ o.code }}, {{ o.category }}</div></td>
+        <td class="cell-sub" style="max-width:280px">{{ o.slot_text }}<br>{{ o.teacher_label }}</td>
+        <td class="num">{{ o.credits }}</td><td class="num {{ 'need-no' if o.full }}">{{ o.n_students }}/{{ o.capacity }}</td>
+        <td class="num" style="white-space:nowrap">{% if p and not o.passed %}{{ pred(p.pred_total) }} {{ letter(p.pred_letter) }}{% if o.new_course %}<div class="cell-sub" data-tip="Môn chưa có khóa nào học xong nên mô hình chỉ dựa vào kết quả học tập của bạn">môn mới mở</div>{% endif %}{% else %}—{% endif %}</td>
+        <td>{% if p and not o.passed %}{{ prob(p) }}{% endif %}</td>
+        <td>{% if o.mine %}<span class="chip resolved">{{ icon('check') }}Đã đăng ký</span>
+          {% elif o.errors %}<span class="cell-sub" style="display:block;max-width:220px">{{ o.errors|join(' ') }}</span>
+          {% elif state == 'open' %}<form method="post">{{ csrf() }}<input type="hidden" name="section_id" value="{{ o.id }}"><input type="hidden" name="action" value="add"><button class="btn sm primary">{{ icon('plus') }}Đăng ký</button></form>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody></table></div>
+</section>
+{% endif %}{% endfor %}
+<p class="hint">{{ icon('spark') }} Dự báo chỉ để tham khảo khi cân nhắc khối lượng học tập, không phải quyết định của nhà trường. Mô hình không dùng giới tính, quê quán hay thông tin cá nhân.</p>
+{% endif %}
+{% endblock %}

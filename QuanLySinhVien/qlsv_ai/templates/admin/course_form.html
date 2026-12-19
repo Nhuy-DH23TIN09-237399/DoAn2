@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Sửa' if editing else 'Thêm' }} môn học{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>{{ 'Sửa môn học' if editing else 'Thêm môn học' }}</h1></div></div>
+<form class="panel" method="post" style="max-width:680px">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="form-grid">
+    <div><label for="code">Mã môn <span class="req">*</span></label><input id="code" name="code" value="{{ c.code }}" required></div>
+    <div><label for="credits">Số tín chỉ <span class="req">*</span></label><input id="credits" name="credits" type="number" min="1" max="10" value="{{ c.credits }}" required></div>
+    <div class="full"><label for="name">Tên môn <span class="req">*</span></label><input id="name" name="name" value="{{ c.name }}" required></div>
+    <div class="full"><label for="category">Nhóm môn</label><select id="category" name="category">{% for x in categories %}<option {{ 'selected' if c.category == x }}>{{ x }}</option>{% endfor %}</select></div>
+  </div>
+  <div class="form-actions"><button class="btn primary" type="submit">Lưu môn học</button><a class="btn ghost" href="{{ url_for('admin.courses') }}">Hủy</a></div>
+</form>
+{% endblock %}

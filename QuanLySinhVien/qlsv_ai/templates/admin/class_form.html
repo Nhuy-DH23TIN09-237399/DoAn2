@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Sửa' if editing else 'Thêm' }} lớp{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>{{ 'Sửa lớp sinh hoạt' if editing else 'Thêm lớp sinh hoạt' }}</h1></div></div>
+<form class="panel" method="post" style="max-width:680px">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="form-grid">
+    <div><label for="code">Mã lớp <span class="req">*</span></label><input id="code" name="code" value="{{ c.code }}" required placeholder="DH26CNTT"></div>
+    <div><label for="cohort">Khóa (năm nhập học) <span class="req">*</span></label><input id="cohort" name="cohort" type="number" min="2000" max="2100" value="{{ c.cohort }}" required></div>
+    <div class="full"><label for="major">Ngành <span class="req">*</span></label><input id="major" name="major" value="{{ c.major }}" required></div>
+    <div class="full"><label for="advisor_id">Cố vấn học tập</label><select id="advisor_id" name="advisor_id"><option value="">Chưa phân công</option>
+      {% for t in teachers %}<option value="{{ t.id }}" {{ 'selected' if c.advisor_id == t.id }}>{{ t.degree or '' }} {{ t.full_name }} ({{ t.teacher_code }})</option>{% endfor %}</select></div>
+  </div>
+  <div class="form-actions"><button class="btn primary" type="submit">Lưu lớp</button><a class="btn ghost" href="{{ url_for('admin.classes') }}">Hủy</a></div>
+</form>
+{% endblock %}

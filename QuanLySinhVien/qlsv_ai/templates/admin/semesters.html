@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Học kỳ{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Học kỳ</h1><p>Học kỳ hiện tại quyết định lớp học phần nào được dự báo và hiển thị trên trang chủ.</p></div>
+  <a class="btn" href="{{ url_for('admin.sections') }}">Lớp học phần</a></div>
+<div class="cols-31">
+  <section class="panel flush"><div class="table-wrap"><table>
+    <thead><tr><th>Học kỳ</th><th>Bắt đầu</th><th>Kết thúc</th><th class="num">Lớp HP</th><th></th></tr></thead>
+    <tbody>{% for s in rows %}<tr><td class="cell-main">{{ s.code }}</td><td class="tnum">{{ s.start_date|dmy }}</td><td class="tnum">{{ s.end_date|dmy }}</td><td class="num">{{ s.n_sections }}</td>
+      <td class="actions">{% if s.is_current %}<span class="chip resolved">Hiện tại</span>{% else %}
+        <form class="inline" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="current"><input type="hidden" name="semester_id" value="{{ s.id }}"><button class="btn sm" type="submit">Đặt làm hiện tại</button></form>{% endif %}</td></tr>{% endfor %}</tbody>
+  </table></div></section>
+  <form class="panel" method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="panel-head"><h2>Thêm học kỳ</h2></div>
+    <div class="stack" style="gap:12px">
+      <div><label for="code">Mã học kỳ</label><input id="code" name="code" placeholder="HK2 2026-2027" required></div>
+      <div><label for="start_date">Ngày bắt đầu</label><input id="start_date" name="start_date" type="date" required></div>
+      <div><label for="end_date">Ngày kết thúc</label><input id="end_date" name="end_date" type="date" required></div>
+    </div>
+    <div class="form-actions"><button class="btn primary" type="submit">Thêm học kỳ</button></div>
+  </form>
+</div>
+{% endblock %}

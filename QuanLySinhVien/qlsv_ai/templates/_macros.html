@@ -1,0 +1,106 @@
+{% macro icon(name, cls='') -%}
+<svg class="icon {{ cls }}" aria-hidden="true"><use href="#i-{{ name }}"/></svg>
+{%- endmacro %}
+
+{% macro letter(l) -%}
+{% if l %}<span class="letter {{ l|replace('+', 'p') }}">{{ l }}</span>{% else %}<span class="letter">–</span>{% endif %}
+{%- endmacro %}
+
+{% set RISK_ICON = {'good': 'check', 'warning': 'dot', 'serious': 'triangle', 'critical': 'octagon'} %}
+
+{% macro risk(p) -%}
+<span class="risk {{ p.status }}">{{ icon(RISK_ICON[p.status]) }}{{ p.risk_label }}</span>
+{%- endmacro %}
+
+{% macro risk_key(label, status) -%}
+<span class="risk {{ status }}">{{ icon(RISK_ICON[status]) }}{{ label }}</span>
+{%- endmacro %}
+
+{% macro prob(p) -%}
+<span class="prob" data-tip="Xác suất rớt môn do mô hình học máy ước lượng"><span class="meter"><i class="fill-{{ p.status }}" style="width: {{ (p.fail_prob * 100)|round(0) }}%"></i></span><b>{{ p.fail_prob|pct }}</b></span>
+{%- endmacro %}
+
+{% macro pred(value, letter_=None) -%}
+<span class="pred tnum">{{ value|score }}</span>{% if letter_ %} {{ letter(letter_) }}{% endif %}
+{%- endmacro %}
+
+{% macro pred_tag(text='dự đoán') -%}
+<span class="pred-tag">{{ icon('spark') }}{{ text }}</span>
+{%- endmacro %}
+
+{% macro need(t) -%}
+{% if t.state == 'ok' %}<span class="need-ok">Đã chắc chắn</span>{% elif t.state == 'impossible' %}<span class="need-no">Không thể</span>{% else %}<span class="tnum">≥ {{ '%.1f'|format(t.need) }}</span>{% endif %}
+{%- endmacro %}
+
+{% macro grade_status(st) -%}
+<span class="chip {{ st }}">{{ GRADE_STATUS[st] }}</span>
+{%- endmacro %}
+
+{% macro alert_status(st) -%}
+<span class="chip {{ st }}">{{ ALERT_STATUS[st] }}</span>
+{%- endmacro %}
+
+{% macro source(src) -%}
+{% if src == 'ai' %}<span class="chip ai">{{ icon('spark') }}Mô hình AI</span>{% else %}<span class="chip">{{ icon('user') }}Giảng viên</span>{% endif %}
+{%- endmacro %}
+
+{% macro factors(list) -%}
+{% for f in list %}
+<div class="factor"><span class="arrow {{ f.direction }}">{{ icon('up' if f.direction == 'up' else 'down') }}</span>
+  <span>{{ f.label }} <b class="tnum">{{ f.value }}</b> <span class="muted">{{ 'kéo lên' if f.direction == 'up' else 'kéo xuống' }} {{ '%.1f'|format(f.delta|abs) }} điểm</span></span></div>
+{% else %}
+<p class="muted small" style="margin:0">Không có yếu tố nào lệch nhiều so với mức phổ biến.</p>
+{% endfor %}
+{%- endmacro %}
+
+{% macro pager(pg, endpoint, args) -%}
+{% if pg.pages > 1 %}
+<nav class="pager" aria-label="Phân trang">
+  {% if pg.page > 1 %}<a href="{{ url_for(endpoint, page=pg.page - 1, **args) }}">Trước</a>{% else %}<span class="dis">Trước</span>{% endif %}
+  {% for p in range(1, pg.pages + 1) %}
+    {% if p == pg.page %}<span class="cur">{{ p }}</span>
+    {% elif p <= 2 or p > pg.pages - 2 or (p - pg.page)|abs <= 1 %}<a href="{{ url_for(endpoint, page=p, **args) }}">{{ p }}</a>
+    {% elif (p - pg.page)|abs == 2 %}<span class="dis">…</span>{% endif %}
+  {% endfor %}
+  {% if pg.page < pg.pages %}<a href="{{ url_for(endpoint, page=pg.page + 1, **args) }}">Sau</a>{% else %}<span class="dis">Sau</span>{% endif %}
+</nav>
+<p class="muted small" style="text-align:center;margin-top:6px">{{ pg.total }} bản ghi</p>
+{% endif %}
+{%- endmacro %}
+
+{% macro ai_result(ai, title='Giải thích từ trợ lý AI') -%}
+{% if ai %}
+<div class="panel ai-panel" id="ai-result" style="margin-top:16px">
+  <div class="panel-head"><h2>{{ title }}</h2>
+    {% if ai.source == 'claude' %}<span class="source-tag">{{ icon('spark') }}Claude, diễn giải từ số liệu của hệ thống</span>
+    {% else %}<span class="source-tag">Tự động theo công thức, không dùng AI tạo sinh</span>{% endif %}
+  </div>
+  {% if ai.source == 'claude' %}
+    <div class="ai-text">{{ ai.text }}</div>
+  {% else %}
+    {% if ai.note %}<div class="flash note">{{ ai.note }}</div>{% endif %}
+    <div class="ai-lines">{% for line in ai.lines %}{% if line.startswith('• ') %}<p class="bullet">{{ line[2:] }}</p>{% else %}<p>{{ line }}</p>{% endif %}{% endfor %}</div>
+  {% endif %}
+  <p class="hint" style="margin-top:10px">Nội dung mang tính tham khảo. Các con số lấy từ công thức tính điểm và mô hình học máy; trợ lý AI chỉ diễn giải.</p>
+</div>
+{% endif %}
+{%- endmacro %}
+
+{% macro csrf() -%}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{%- endmacro %}
+
+{% macro confirm_btn(action, label, message, cls='btn sm danger', icon_name='trash') -%}
+<form class="inline" method="post" action="{{ action }}" data-confirm="{{ message }}">{{ csrf() }}<button class="{{ cls }}" type="submit">{{ icon(icon_name) }}{{ label }}</button></form>
+{%- endmacro %}
+
+{% macro session_tag(s) -%}
+{% if s.status == 'cancelled' %}<span class="chip new">{{ icon('x') }}Nghỉ</span>
+{% elif s.status == 'makeup' %}<span class="chip open">{{ icon('refresh') }}Dạy bù</span>
+{% elif s.status in ('substitute', 'substitute_in') %}<span class="chip submitted">{{ icon('user') }}Dạy thay</span>{% endif %}
+{%- endmacro %}
+
+{% macro session_line(e, show_teacher=True) -%}
+<li class="{{ 'session-off' if e.status == 'cancelled' }}"><span class="time-block">{{ e.time_text }}</span>
+  <div class="grow"><b>{{ e.course_name }}</b> {{ session_tag(e) }}
+    <div class="cell-sub">{% if e.status == 'cancelled' %}{{ e.change.reason }}{% if e.change.has_makeup %}. Học bù {{ e.change.makeup|dmy }}, tiết {{ e.change.makeup_start }}-{{ e.change.makeup_end }}, phòng {{ e.change.makeup_room }}{% else %}. Lịch bù sẽ thông báo sau{% endif %}
+    {% else %}Phòng {{ e.room }}{% if show_teacher %}, {{ e.teacher_label }}{% endif %}{% if e.status == 'makeup' %}. Bù cho buổi {{ e.change.date|dmy }}{% endif %}{% if e.status == 'substitute_in' %}, lớp {{ e.section_code }}{% endif %}{% endif %}</div></div></li>
+{%- endmacro %}

@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, csrf, letter %}
+{% block title %}Phúc khảo{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Phúc khảo bài thi</h1>
+    <p>{% if sem %}Đang nhận đơn phúc khảo điểm thi cuối kỳ {{ sem.code }} đến hết ngày {{ sem.regrade_close|dmy }}. Mỗi môn gửi một đơn.{% else %}Hiện không trong thời gian nhận đơn phúc khảo.{% endif %}</p></div>
+</div>
+{% set RS = {'pending': ('Đang xử lý', 'in_progress'), 'accepted': ('Có thay đổi điểm', 'resolved'), 'rejected': ('Giữ nguyên điểm', 'locked')} %}
+<div class="cols">
+{% if sem %}
+<section class="panel">
+  <div class="panel-head"><div><h2>Gửi đơn</h2><p>Chỉ phúc khảo điểm thi cuối kỳ. Hội đồng chấm lại bài, điểm có thể tăng, giữ nguyên hoặc giảm.</p></div></div>
+  {% set avail = courses|rejectattr('req')|list %}
+  {% if avail %}
+  <form method="post" class="stack">{{ csrf() }}
+    <label>Môn học<select name="enrollment_id" required>{% for c in avail %}<option value="{{ c.id }}">{{ c.course_name }} (cuối kỳ {{ c.final|score }}, tổng kết {{ c.total|score }} {{ c.letter }})</option>{% endfor %}</select></label>
+    <label>Lý do<textarea name="reason" rows="4" minlength="10" maxlength="600" required placeholder="Ví dụ: Em đã làm đủ các câu nhưng điểm thấp hơn dự kiến, nhờ xem lại phần tự luận."></textarea></label>
+    <div class="form-actions"><button class="btn primary">{{ icon('send') }}Gửi đơn phúc khảo</button></div>
+  </form>
+  {% else %}<p class="muted">Bạn đã gửi đơn cho tất cả các môn của học kỳ này.</p>{% endif %}
+</section>
+{% endif %}
+<section class="panel">
+  <div class="panel-head"><div><h2>Đơn của bạn</h2></div></div>
+  <ul class="list">
+  {% for r in mine %}{% set st = RS[r.status] %}
+    <li><div class="grow"><b>{{ r.course_name }}</b> <span class="chip {{ st[1] }}">{{ st[0] }}</span>
+      <div class="cell-sub">{{ r.semester }}, gửi {{ r.created_at[:10]|dmy }}. Lý do: {{ r.reason }}</div>
+      {% if r.status != 'pending' %}<div style="margin-top:6px">Điểm cuối kỳ: {{ r.old_final|score }} → <b>{{ (r.new_final if r.new_final is not none else r.old_final)|score }}</b>{% if r.response %}. {{ r.response }}{% endif %}</div>{% endif %}</div></li>
+  {% else %}<li class="muted">Chưa có đơn phúc khảo.</li>{% endfor %}
+  </ul>
+</section>
+</div>
+{% endblock %}

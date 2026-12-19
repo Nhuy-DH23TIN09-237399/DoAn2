@@ -1,0 +1,13 @@
+{% from "_season_art.html" import art %}
+{% macro hero(title, text, meta=[]) -%}
+<section class="hero" aria-label="Lời chào">
+  <canvas data-season-canvas aria-hidden="true"></canvas>
+  <div>
+    <span class="season">{% if theme.is_holiday %}{{ theme.greeting }}{% elif upcoming %}{{ upcoming.name }} {{ upcoming.when }}{% else %}{{ theme.greeting }}{% endif %}</span>
+    <h1>{{ title }}</h1>
+    <p>{{ text }}</p>
+    {% if meta %}<div class="hero-meta">{% for m in meta %}<span>{{ m }}</span>{% endfor %}</div>{% endif %}
+  </div>
+  <div class="art">{{ art(theme.key) }}</div>
+</section>
+{%- endmacro %}

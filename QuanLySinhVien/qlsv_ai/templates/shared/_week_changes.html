@@ -1,0 +1,19 @@
+{% from "_macros.html" import session_tag %}
+{% if week_changes %}
+<section class="panel flush" style="margin-top:16px">
+  <div class="panel-head"><div><h2>Thay đổi trong tuần</h2><p>Các buổi nghỉ, dạy bù, dạy thay so với thời khóa biểu cố định.</p></div></div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Ngày</th><th>Lớp học phần</th><th>Thay đổi</th><th>Chi tiết</th></tr></thead>
+    <tbody>{% for s in week_changes %}<tr>
+      <td class="tnum">{{ WEEKDAYS[s.weekday] }}, {{ s.date.strftime('%d/%m') }}<div class="cell-sub">tiết {{ s.start_period }}-{{ s.end_period }}</div></td>
+      <td><span class="cell-main">{{ s.course_name }}</span><div class="cell-sub">{{ s.section_code }}</div></td>
+      <td>{{ session_tag(s) }}</td>
+      <td class="small" style="white-space:normal">
+        {% if s.status == 'cancelled' %}{{ s.change.reason }}. {% if s.change.has_makeup %}Học bù {{ s.change.makeup.strftime('%d/%m') }}, tiết {{ s.change.makeup_start }}-{{ s.change.makeup_end }}, phòng {{ s.change.makeup_room }}.{% else %}Chưa xếp lịch bù.{% endif %}
+        {% elif s.status == 'makeup' %}Bù cho buổi {{ s.change.date.strftime('%d/%m') }} ({{ s.change.reason }}), phòng {{ s.room }}.
+        {% elif s.status == 'substitute_in' %}Thầy/cô dạy thay {{ s.change.teacher_label }}, phòng {{ s.room }}. Lý do: {{ s.change.reason }}.
+        {% else %}{{ s.teacher_label }} dạy thay {{ s.change.teacher_label }}. Lý do: {{ s.change.reason }}.{% endif %}
+      </td></tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+{% endif %}

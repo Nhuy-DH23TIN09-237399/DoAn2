@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, letter, grade_status, csrf, confirm_btn %}
+{% block title %}{{ s.code }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{{ s.course_name }}</h1><p>{{ s.code }}, {{ s.semester }}, {{ s.credits }} tín chỉ. Giảng viên: {{ s.teacher_degree or '' }} {{ s.teacher_name or 'chưa phân công' }}. Lớp: {{ s.class_code or '—' }}. {{ grade_status(s.grade_status) }}</p></div>
+  <div class="actions">
+    <a class="btn" href="{{ url_for('admin.section_form', section_id=s.id) }}">{{ icon('edit') }}Sửa</a>
+    <a class="btn primary" href="{{ url_for('admin.section_grades', section_id=s.id) }}">Bảng điểm</a>
+    {% if not s.n_done %}{{ confirm_btn(url_for('admin.section_delete', section_id=s.id), 'Xóa lớp', 'Xóa lớp học phần ' ~ s.code ~ '?') }}{% endif %}
+  </div>
+</div>
+<div class="cols-31">
+  <section class="panel flush">
+    <div class="panel-head"><div><h2>Danh sách sinh viên</h2><p>{{ s.n_students }}/{{ s.capacity }} sinh viên</p></div></div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Mã SV</th><th>Họ tên</th><th>Lớp</th><th class="num">CC</th><th class="num">GK</th><th class="num">CK</th><th>Điểm chữ</th><th></th></tr></thead>
+      <tbody>{% for e in roster %}<tr><td class="tnum">{{ e.student_code }}</td><td><a href="{{ url_for('admin.student_detail', student_id=e.sid) }}">{{ e.full_name }}</a></td><td>{{ e.class_code }}</td>
+        <td class="num">{{ e.attendance|score }}</td><td class="num">{{ e.midterm|score }}</td><td class="num">{{ e.final|score }}</td><td>{{ letter(e.letter) if e.letter else '' }}</td>
+        <td class="actions">{% if e.total is none and s.grade_status != 'locked' %}{{ confirm_btn(url_for('admin.section_unenroll', section_id=s.id, enrollment_id=e.id), 'Rút', 'Rút ' ~ e.full_name ~ ' khỏi lớp học phần?', icon_name='x') }}{% endif %}</td></tr>
+      {% else %}<tr><td colspan="8" class="empty">Chưa có sinh viên. Dùng khung bên phải để thêm.</td></tr>{% endfor %}</tbody>
+    </table></div>
+  </section>
+  <div class="stack">
+    {% if s.grade_status != 'locked' %}
+    <section class="panel">
+      <div class="panel-head"><h2>Thêm sinh viên</h2></div>
+      {% if s.class_code %}
+      <form method="post" action="{{ url_for('admin.section_enroll', section_id=s.id) }}" style="margin-bottom:10px">{{ csrf() }}<input type="hidden" name="mode" value="class">
+        <button class="btn" type="submit">{{ icon('users') }}Thêm cả lớp {{ s.class_code }}</button></form>
+      {% endif %}
+      <form method="post" action="{{ url_for('admin.section_enroll', section_id=s.id) }}" style="display:flex;gap:8px">{{ csrf() }}
+        <input name="student_code" placeholder="Mã sinh viên (học lại, học ghép)" required><button class="btn" type="submit">Thêm</button></form>
+    </section>
+    {% endif %}
+    <section class="panel">
+      <div class="panel-head"><h2>Lịch học</h2><p>Kiểm tra trùng phòng, giảng viên và lớp sinh hoạt.</p></div>
+      <ul class="list">{% for sl in slots %}<li style="flex-wrap:wrap"><span class="time-block">{{ WEEKDAYS[sl.weekday] }}</span><div class="grow">Tiết {{ sl.start_period }}-{{ sl.end_period }} ({{ sl.time_text }}), phòng {{ sl.room }}</div>
+        {% if s.is_current %}<a class="btn sm" href="{{ url_for('admin.schedule_change', schedule_id=sl.id, next=request.path) }}" data-tip="Giảng viên vắng một buổi: dạy thay hoặc nghỉ và dạy bù">Báo vắng</a>{% endif %}
+        <form method="post" action="{{ url_for('admin.section_schedule', section_id=s.id) }}" data-confirm="Xóa buổi học cố định này khỏi thời khóa biểu cả học kỳ?">{{ csrf() }}<button class="btn sm danger" name="delete" value="{{ sl.id }}" aria-label="Xóa buổi học">{{ icon('trash') }}</button></form>
+        <details style="flex-basis:100%"><summary class="btn sm ghost">{{ icon('edit') }}Đổi lịch cố định</summary>
+          <form method="post" action="{{ url_for('admin.section_schedule', section_id=s.id) }}" class="form-grid" style="margin-top:8px">{{ csrf() }}<input type="hidden" name="edit" value="{{ sl.id }}">
+            <div><label>Thứ</label><select name="weekday">{% for k, v in WEEKDAYS.items() %}<option value="{{ k }}" {{ 'selected' if k == sl.weekday }}>{{ v }}</option>{% endfor %}</select></div>
+            <div><label>Phòng</label><input name="room" value="{{ sl.room }}" required></div>
+            <div><label>Từ tiết</label><select name="start_period">{% for p in periods %}<option {{ 'selected' if p == sl.start_period }}>{{ p }}</option>{% endfor %}</select></div>
+            <div><label>Đến tiết</label><select name="end_period">{% for p in periods %}<option {{ 'selected' if p == sl.end_period }}>{{ p }}</option>{% endfor %}</select></div>
+            <label class="check full"><input type="checkbox" name="notify" value="1" checked> Thông báo cho sinh viên</label>
+            <div class="full"><button class="btn sm primary" type="submit">Lưu lịch cố định</button> <span class="hint">Áp dụng cho mọi tuần còn lại của học kỳ.</span></div>
+          </form></details></li>
+      {% else %}<li class="muted">Chưa xếp lịch.</li>{% endfor %}</ul>
+      <form method="post" action="{{ url_for('admin.section_schedule', section_id=s.id) }}" class="form-grid" style="margin-top:10px">{{ csrf() }}
+        <div><label for="weekday">Thứ</label><select id="weekday" name="weekday">{% for k, v in WEEKDAYS.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></div>
+        <div><label for="room">Phòng</label><input id="room" name="room" required placeholder="A101"></div>
+        <div><label for="start_period">Từ tiết</label><select id="start_period" name="start_period">{% for p in periods %}<option>{{ p }}</option>{% endfor %}</select></div>
+        <div><label for="end_period">Đến tiết</label><select id="end_period" name="end_period">{% for p in periods %}<option {{ 'selected' if p == 3 }}>{{ p }}</option>{% endfor %}</select></div>
+        <div class="full"><button class="btn primary" type="submit">{{ icon('plus') }}Thêm buổi học</button></div>
+      </form>
+    </section>
+  </div>
+</div>
+{% endblock %}

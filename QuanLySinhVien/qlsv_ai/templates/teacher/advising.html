@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, alert_status, source, csrf %}
+{% block title %}Cố vấn học tập{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Cố vấn học tập</h1><p>Theo dõi sinh viên lớp mình cố vấn: kết quả, môn có rủi ro theo dự báo AI và các cảnh báo cần xử lý.</p></div></div>
+{% for d in data %}
+<h2 style="margin:0 0 12px">Lớp {{ d.cls.code }} <span class="muted" style="font-weight:500">{{ d.cls.major }}, khóa {{ d.cls.cohort }}</span></h2>
+{% if d.standing_fc %}
+<section class="panel" style="margin-bottom:16px">
+  <div class="panel-head"><div><h2>{{ icon('spark') }} Có thể bị xử lý học vụ cuối kỳ này</h2><p>Áp dụng điều kiện cảnh báo của quy chế lên điểm AI dự đoán. Gặp sinh viên sớm để còn kịp thay đổi kết quả.</p></div></div>
+  <ul class="list">{% for f in d.standing_fc %}
+    <li><div class="grow"><a class="cell-main" href="{{ url_for('teacher.student', student_id=f.student_id) }}">{{ f.full_name }}</a> <span class="chip {{ f.status }}">{{ f.result_label }}</span>
+      <ul class="reason-list">{% for x in f.eval.reasons %}<li>{{ x }}</li>{% endfor %}</ul></div></li>
+  {% endfor %}</ul>
+</section>
+{% endif %}
+<div class="cols-31" style="margin-bottom:24px">
+  <section class="panel flush">
+    <div class="panel-head"><div><h2>Danh sách sinh viên</h2><p>Sinh viên có môn rủi ro cao hoặc cảnh báo đang mở được xếp lên đầu.</p></div></div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Sinh viên</th><th class="num">GPA</th><th class="num">TC đạt</th><th>Môn rủi ro cao (AI)</th><th class="num">Cảnh báo</th></tr></thead>
+      <tbody>
+      {% for s in d.students %}
+        <tr class="{{ 'row-flag' if s.risky }}">
+          <td><a class="cell-main" href="{{ url_for('teacher.student', student_id=s.id) }}">{{ s.full_name }}</a><div class="cell-sub">{{ s.student_code }}, {{ s.status }}</div></td>
+          <td class="num">{{ s.gpa|gpa }}</td><td class="num">{{ s.credits or 0 }}</td>
+          <td class="small">{% for r in s.risky %}{{ r.course_name }} <span class="muted">({{ r.pred.fail_prob|pct }})</span>{{ ', ' if not loop.last }}{% else %}<span class="muted">Không</span>{% endfor %}</td>
+          <td class="num">{{ s.n_alerts or 0 }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+  </section>
+  <section class="panel">
+    <div class="panel-head"><h2>Cảnh báo cần xử lý</h2><p>{{ d.alerts|length }} cảnh báo đang mở</p></div>
+    {% for a in d.alerts %}
+      <div class="note-item">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:4px">{{ alert_status(a.status) }} {{ source(a.source) }} <span class="chip">{{ a.level }}</span></div>
+        <a class="cell-main" href="{{ url_for('teacher.student', student_id=a.sid) }}">{{ a.full_name }}</a>
+        <p style="margin:2px 0 0" class="small">{{ a.reason }}</p>
+        <form method="post" action="{{ url_for('teacher.alert_update', alert_id=a.id) }}" style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap">{{ csrf() }}
+          <input name="note" placeholder="Ghi chú xử lý" style="flex:1;min-width:140px;padding:5px 9px">
+          {% if a.status == 'new' %}<button class="btn sm" name="status" value="in_progress">Nhận xử lý</button>{% endif %}
+          <button class="btn sm primary" name="status" value="resolved">Đã xử lý</button>
+        </form>
+      </div>
+    {% else %}<p class="empty">Không có cảnh báo đang mở.</p>{% endfor %}
+  </section>
+</div>
+{% else %}
+<div class="panel"><p class="empty">Thầy/cô chưa được phân công làm cố vấn học tập lớp nào.</p></div>
+{% endfor %}
+{% endblock %}

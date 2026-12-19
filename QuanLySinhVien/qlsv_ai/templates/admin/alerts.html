@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, alert_status, source, pager, csrf %}
+{% block title %}Cảnh báo học tập{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Cảnh báo học tập</h1><p>Cảnh báo do mô hình AI đề xuất hoặc giảng viên gửi. Cố vấn học tập và Phòng đào tạo xử lý; sinh viên thấy cảnh báo của mình.</p></div>
+  <form method="post" action="{{ url_for('admin.alerts_scan') }}">{{ csrf() }}<button class="btn marker" type="submit">{{ icon('spark') }}Quét dự báo và tạo cảnh báo</button></form></div>
+<form class="filters" method="get">
+  <select name="status" aria-label="Trạng thái"><option value="open" {{ 'selected' if status == 'open' }}>Đang mở</option><option value="new" {{ 'selected' if status == 'new' }}>Mới</option><option value="in_progress" {{ 'selected' if status == 'in_progress' }}>Đang xử lý</option><option value="resolved" {{ 'selected' if status == 'resolved' }}>Đã xử lý</option><option value="all" {{ 'selected' if status == 'all' }}>Tất cả</option></select>
+  <select name="source" aria-label="Nguồn"><option value="">Mọi nguồn</option><option value="ai" {{ 'selected' if source == 'ai' }}>Mô hình AI</option><option value="teacher" {{ 'selected' if source == 'teacher' }}>Giảng viên</option></select>
+  <select name="class_id" aria-label="Lớp"><option value="">Mọi lớp</option>{% for c in classes %}<option value="{{ c.id }}" {{ 'selected' if c.id == cls }}>{{ c.code }}</option>{% endfor %}</select>
+  <button class="btn" type="submit">Lọc</button>
+</form>
+<section class="panel flush"><div class="table-wrap"><table>
+  <thead><tr><th>Sinh viên</th><th>Nguồn, mức</th><th>Nội dung</th><th>Trạng thái</th><th>Xử lý</th></tr></thead>
+  <tbody>{% for a in rows %}<tr>
+    <td><a class="cell-main" href="{{ url_for('admin.student_detail', student_id=a.sid) }}">{{ a.full_name }}</a><div class="cell-sub">{{ a.student_code }}, {{ a.class_code }}</div></td>
+    <td>{{ source(a.source) }}<div class="cell-sub">{{ a.level }}, {{ a.created_at|dmy }}</div></td>
+    <td style="max-width:420px;white-space:normal">{{ a.reason }}{% if a.handled_note %}<div class="cell-sub">Xử lý: {{ a.handled_note }}</div>{% endif %}</td>
+    <td>{{ alert_status(a.status) }}</td>
+    <td>{% if a.status != 'resolved' %}<form method="post" action="{{ url_for('admin.alert_update', alert_id=a.id) }}" style="display:flex;gap:6px;flex-wrap:wrap;min-width:260px">{{ csrf() }}
+      <input name="note" placeholder="Ghi chú" style="flex:1;min-width:120px;padding:5px 9px">
+      {% if a.status == 'new' %}<button class="btn sm" name="status" value="in_progress">Nhận</button>{% endif %}
+      <button class="btn sm primary" name="status" value="resolved">Xong</button></form>{% else %}<span class="muted small">—</span>{% endif %}</td></tr>
+  {% else %}<tr><td colspan="5" class="empty">Không có cảnh báo phù hợp bộ lọc.</td></tr>{% endfor %}</tbody>
+</table></div></section>
+{{ pager(pg, 'admin.alerts', args) }}
+{% endblock %}

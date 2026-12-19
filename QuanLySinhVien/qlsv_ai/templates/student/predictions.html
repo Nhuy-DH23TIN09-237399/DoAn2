@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, letter, pred, pred_tag, ai_result, csrf %}
+{% from "shared/_forecast.html" import course_card %}
+{% block title %}Dự báo học tập{% endblock %}
+{% block content %}
+{% set fc = ins.forecast %}
+<div class="page-head">
+  <div><h1>Dự báo học tập</h1>
+    <p>Mô hình học máy ước lượng điểm tổng kết và khả năng rớt của từng môn đang học dựa trên điểm thành phần và lịch sử học tập của bạn. Kết quả để tham khảo và lên kế hoạch ôn tập, không phải điểm chính thức.</p></div>
+  <form method="post" class="no-print">{{ csrf() }}<button class="btn marker" type="submit">{{ icon('spark') }}Giải thích và lập kế hoạch ôn tập</button></form>
+</div>
+
+<div class="legend-line" style="margin-bottom:14px">
+  <span><span class="official">7.5</span> điểm chính thức</span>
+  <span><span class="pred">7.5</span> dự đoán của AI</span>
+  <span>Engine: {{ ins.ai_engine or '—' }}</span>
+  <a href="{{ url_for('common.about_ai') }}">Mô hình dùng dữ liệu nào?</a>
+</div>
+
+{{ ai_result(ai) }}
+
+{% if fc %}
+<div class="ledger" style="margin-top:16px">
+  <div><div class="v"><span class="pred">{{ fc.sem_gpa|gpa }}</span></div><div class="l">GPA học kỳ dự kiến</div></div>
+  <div><div class="v"><span class="pred">{{ fc.cum_gpa|gpa }}</span></div><div class="l">GPA tích lũy dự kiến ({{ fc.classification }})</div></div>
+  <div><div class="v">{{ fc.at_risk }}</div><div class="l">Môn rủi ro cao trở lên</div></div>
+  <div><div class="v"><span id="whatif-gpa" class="tnum">—</span></div><div class="l">GPA học kỳ theo các thanh "thử tính"</div></div>
+</div>
+{% endif %}
+
+{% if standing_fc %}{% set ev = standing_fc.eval %}
+<section class="panel" style="margin:16px 0">
+  <div class="panel-head"><div><h2>Dự báo xét học vụ cuối kỳ {{ pred_tag() }}</h2>
+    <p>Áp dụng các điều kiện cảnh báo học tập của quy chế đào tạo lên điểm mô hình dự đoán cho các môn đang học.</p></div>
+    <span class="chip {{ standing_fc.status }}">{{ 'Có nguy cơ ' ~ standing_fc.result_label|lower if standing_fc.result != 'normal' else 'Chưa đến mức cảnh báo' }}</span></div>
+  {% if ev.reasons %}<ul class="reason-list">{% for x in ev.reasons %}<li>{{ x }}</li>{% endfor %}</ul>
+  {% else %}<p class="muted" style="margin:0">Dù vậy, có {{ standing_fc.risky|length }} môn rủi ro cao. Nếu các môn này không đạt, kết quả xét học vụ có thể thay đổi.</p>{% endif %}
+  {% if standing_fc.result != 'normal' %}<p class="hint">Bạn vẫn có thể thay đổi kết quả này: tập trung vào các môn rủi ro cao ở danh sách dưới, gặp cố vấn học tập để lên kế hoạch ôn thi.</p>{% endif %}
+</section>
+{% elif last_standing and last_standing.result != 'normal' %}
+<p class="callout" style="margin:16px 0">Kỳ trước bạn ở diện {{ 'cảnh báo học tập' if last_standing.result == 'warning' else 'đề nghị buộc thôi học' }}. Theo dự báo hiện tại, cuối kỳ này bạn không còn thuộc diện cảnh báo nếu giữ được kết quả như mô hình dự đoán.</p>
+{% endif %}
+
+<div class="stack">
+{% for r in ins.pending %}
+  {{ course_card(r, whatif=True) }}
+{% else %}
+  <div class="panel"><p class="empty">Học kỳ này bạn không có môn nào đang chờ điểm tổng kết.</p></div>
+{% endfor %}
+</div>
+
+{% if ins.projection %}
+<section class="panel" style="margin-top:20px">
+  <div class="panel-head"><h2>Mục tiêu GPA tích lũy</h2><p>Với {{ ins.pending_credits }} tín chỉ đang học, các môn cần đạt trung bình bao nhiêu để GPA tích lũy chạm từng mức (tính bằng công thức).</p></div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Mức học lực</th><th class="num">GPA cần</th><th>Các môn đang học cần đạt trung bình</th></tr></thead>
+    <tbody>{% for gt in ins.projection %}<tr><td>{{ gt.label }}</td><td class="num">≥ {{ gt.threshold }}</td>
+      <td>{% if gt.state == 'ok' %}<span class="need-ok">Đã chắc chắn đạt</span>{% elif gt.state == 'impossible' %}<span class="need-no">Không thể đạt trong học kỳ này</span>{% else %}{{ letter(gt.letter) }} <span class="muted">(từ {{ '%.1f'|format(gt.min_score) }} điểm hệ 10)</span>{% endif %}</td></tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+{% endif %}
+<script type="application/json" id="weights">{{ weights|tojson }}</script>
+<script type="application/json" id="gpa-base">{{ {'points': 0, 'credits': 0}|tojson }}</script>
+{% endblock %}
